@@ -1,9 +1,10 @@
-# HANDOFF - schema-liar (round19), 2026-12-09
+# HANDOFF - schema-liar (round19), updated 2026-12-10
 
-## State: the chosen flagship lead. Publish-ready repo, committed locally, NOT pushed.
+## State: PUBLISHED. Live public at https://github.com/zaidwhy/schema-liar.
 "JSON mode is a lie" - constrained-decoding engines silently let LLM output violate the JSON Schema
 they "guarantee". Built into a real repo with a novel, verified finding + harness + exploit PoC.
-Two commits (0a4ae7e, d3d7f4d) on `master`, personal identity (zaidsyed7021@gmail.com). No remote yet.
+Pushed 2026-12-10 on Zaid's "publish" go; `master` tracks origin/master, verified live (HTTP 200),
+personal identity (zaidsyed7021@gmail.com). v1 = the 3-engine differential + injection PoC.
 
 ## The finding (see results/FINDINGS-2026-12-09.md, README.md)
 - 3 engines x 26 constraints, no model needed. Fail-open counts: outlines-core 11/26,
@@ -20,15 +21,16 @@ Two commits (0a4ae7e, d3d7f4d) on `master`, personal identity (zaidsyed7021@gmai
 `python harness/schema_liar.py` (3-engine table) ; `python poc/injection_bypass.py` ; 
 `python harness/groq_bound_probe.py` (needs GROQ_API_KEY). xgrammar optional (`pip install xgrammar`, pulls torch).
 
-## Next steps to finish + launch (both need Zaid)
-1. COMMERCIAL-PROVIDER MATRIX (the headline breadth): OpenAI strict mode, Gemini responseSchema,
+## Next steps (both need Zaid)
+1. v0.2 COMMERCIAL-PROVIDER MATRIX (the headline breadth): OpenAI strict mode, Gemini responseSchema,
    Bedrock - classify each per keyword as silent-fail-open / fail-closed / enforced. BLOCKED on keys:
    only GROQ (done) and OPENROUTER (at $0) are set. A ~$10 OpenRouter top-up proxies OpenAI/Gemini/
    Anthropic structured-output through one key = cleanest unblock. Reuse groq_bound_probe.py design
    (factual question whose honest answer violates a bound; weak non-reasoning model as discriminator;
-   temp 0; log raw payloads). Gemini responseSchema is the likeliest silent fail-open.
-2. PUBLISH: push to github.com/zaidwhy (outward = Zaid's go). Then Zaid writes the launch post; I draft
-   the technical content. Consider a crisper repo name before publishing (working name: schema-liar).
+   temp 0; log raw payloads). Gemini responseSchema is the likeliest silent fail-open. Ships as a
+   "we extended it to the paid APIs - same rot" follow-up commit on the live repo.
+2. LAUNCH POST: Zaid writes the public words; I draft the technical content. The repo is already live
+   to link.
 3. A living results table that re-runs as engine versions change.
 
 ## Honest moat note
