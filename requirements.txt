@@ -1,0 +1,8 @@
+# Core harness - deterministic, no model or GPU needed.
+jsonschema==4.26.0
+rfc3339-validator==0.1.4          # enables jsonschema date-time format assertions
+outlines-core==0.2.14
+lm-format-enforcer==0.11.3
+
+# Optional third engine. Pulls torch (large); the harness skips it gracefully if absent.
+# pip install xgrammar==0.2.9
