@@ -57,6 +57,18 @@ range, or `additionalProperties:false` is dropped, a prompt-injection payload or
 hallucination can place exactly the value the developer's validation assumed was impossible - and the
 "guarantee" is why no one is checking.
 
+`poc/injection_bypass.py` makes this concrete with three guards a developer would trust the schema to
+enforce - each bypassed because the engine drops the constraint (run it; no model needed):
+
+```
+Payment auto-approval (amount maximum:100)   -> injected amount 1000000 accepted by outlines-core, lm-format-enforcer
+Refund needs authorization (dependentRequired) -> injected refund with no auth accepted by ALL engines (incl. xgrammar)
+Deduplicated recipients (uniqueItems)        -> injected duplicates accepted by ALL engines (incl. xgrammar)
+```
+
+The two relational guards are bypassed on every engine tested - the universal blind spot is not a
+corner case, it is an unguarded trust boundary in any agent that leans on these keywords.
+
 ## Run it
 
 ```bash
@@ -81,8 +93,6 @@ re-run as engines change.
 
 - Commercial-provider matrix: OpenAI strict mode, Gemini `responseSchema`, Bedrock - classify each
   per keyword as silent-fail-open / fail-closed / enforced (design in the findings doc).
-- End-to-end injection proof-of-concept: an agent whose numeric guard is bypassed through a dropped
-  bound.
 - A living results table that re-runs as engine versions change.
 
 ## License
