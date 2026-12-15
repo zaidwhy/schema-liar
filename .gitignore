@@ -3,3 +3,6 @@
 __pycache__/
 *.pyc
 *.egg-info/
+
+# local draft of Zaid's launch words, never published
+LAUNCH-POST-DRAFT.md
