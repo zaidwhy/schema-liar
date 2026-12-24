@@ -4,9 +4,11 @@ For each (schema, forbidden_value) where jsonschema REJECTS the value, ask each 
 would still let a model emit that value's JSON form. A "yes" is a silent fail-open: the caller
 believes the structured output is schema-guaranteed, but the engine does not enforce the constraint.
 
-Engines under test (both installable without a GPU or a model):
+Engines under test (none needs a GPU or a model):
   - outlines-core : the schema->regex core used by Outlines and downstream serving stacks.
   - lm-format-enforcer : a character-level JSON-schema parser used by many local serving setups.
+  - llguidance : a byte-level grammar engine; it refuses keywords it does not implement.
+  - xgrammar : only if installed (it pulls in torch).
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from __future__ import annotations
 import json
 import re
 
+import combinations
 import jsonschema
 from lmformatenforcer import JsonSchemaParser
 from outlines_core.json_schema import build_regex_from_schema
@@ -121,6 +124,14 @@ def lmfe_accepts(schema: dict, value) -> bool | None:
         return None
 
 
+def llguidance_accepts(schema: dict, value) -> bool | None:
+    """True = accepts forbidden value (fail-open); False = rejects; None = engine refused the schema (loud)."""
+    try:
+        return combinations.llguidance(schema)(value)
+    except combinations.Refused:
+        return None
+
+
 def xgrammar_accepts(schema: dict, value) -> bool | None:
     """True = grammar accepts forbidden value's JSON string (fail-open); False = rejects;
     None = engine refused the schema OR xgrammar is not installed.
@@ -165,7 +176,8 @@ def mark(x) -> str:
 
 
 def main():
-    engines = [("outlines-core", outlines_accepts), ("lm-format-enforcer", lmfe_accepts)]
+    engines = [("outlines-core", outlines_accepts), ("lm-format-enforcer", lmfe_accepts),
+               ("llguidance", llguidance_accepts)]
     if xgrammar_available():
         engines.append(("xgrammar", xgrammar_accepts))
 

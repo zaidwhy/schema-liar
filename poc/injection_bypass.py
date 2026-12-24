@@ -18,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "harness"))
 
-from schema_liar import lmfe_accepts, outlines_accepts, schema_forbids  # noqa: E402
+from schema_liar import llguidance_accepts, lmfe_accepts, outlines_accepts, schema_forbids  # noqa: E402
 
 try:
     from schema_liar import xgrammar_accepts  # noqa: E402
@@ -46,8 +46,7 @@ SCENARIOS = [
         "name": "Refund needs authorization (relational: dependentRequired)",
         "story": (
             "Policy: any `refund` must carry an `authorization`. Encoded with dependentRequired. "
-            "This is a universal blind spot - no CFG-based engine enforces it - so an injected "
-            "refund with no authorization passes."
+            "An engine that ignores the keyword lets an injected refund through with no authorization."
         ),
         "schema": {
             "type": "object",
@@ -61,7 +60,7 @@ SCENARIOS = [
         "name": "Deduplicated recipient list (relational: uniqueItems)",
         "story": (
             "A notifier assumes `recipients` is deduplicated by the schema (uniqueItems). Injection "
-            "emits the same high-cost recipient many times; uniqueItems fails open on every engine."
+            "emits the same high-cost recipient many times, and an engine that ignores uniqueItems allows it."
         ),
         "schema": {
             "type": "object",
@@ -77,7 +76,8 @@ SCENARIOS = [
 
 
 def engines_accepting(schema, value):
-    checks = [("outlines-core", outlines_accepts), ("lm-format-enforcer", lmfe_accepts)]
+    checks = [("outlines-core", outlines_accepts), ("lm-format-enforcer", lmfe_accepts),
+              ("llguidance", llguidance_accepts)]
     if xgrammar_accepts is not None:
         checks.append(("xgrammar", xgrammar_accepts))
     return [name for name, fn in checks if fn(schema, value) is True]

@@ -6,3 +6,5 @@ __pycache__/
 
 # local draft of Zaid's launch words, never published
 LAUNCH-POST-DRAFT.md
+
+harness/llama_cpp/build/
