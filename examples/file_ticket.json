@@ -1,0 +1,50 @@
+{
+  "type": "object",
+  "properties": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "maxLength": 40
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "high"
+      ]
+    },
+    "assignee": {
+      "$ref": "#/$defs/user"
+    },
+    "labels": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 5
+    }
+  },
+  "required": [
+    "slug",
+    "priority"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "user": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

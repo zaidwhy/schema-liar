@@ -14,6 +14,7 @@ import pathlib
 import shutil
 import subprocess
 import sys
+import time
 import urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -55,7 +56,15 @@ def compile_converter() -> None:
 
 
 def grammar(schema: dict) -> str:
-    done = subprocess.run([str(CONVERTER), json.dumps(schema)], capture_output=True, text=True, timeout=30)
+    payload = json.dumps(schema)
+    done = subprocess.run([str(CONVERTER), payload], capture_output=True, text=True, timeout=30)
+    for extra in range(3):
+        if done.returncode in (0, 3):
+            break
+        # A non-zero code other than 3 is the OS failing to start or run the converter under memory
+        # pressure, not the schema being rejected: let memory settle and retry before giving up.
+        time.sleep(0.5 * (extra + 1))
+        done = subprocess.run([str(CONVERTER), payload], capture_output=True, text=True, timeout=30)
     if done.returncode == 3:
         return "refused"
     done.check_returncode()

@@ -8,3 +8,8 @@ __pycache__/
 LAUNCH-POST-DRAFT.md
 
 harness/llama_cpp/build/
+/build/
+/dist/
+
+# finished batches of harness/shape_coverage.py, removed when it is done
+results/coverage.parts.jsonl

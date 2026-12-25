@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<meta name="description" content="Which JSON Schema keywords each structured-output engine enforces, with the exact values that got through.">
+<title>schema-liar: which JSON Schema keywords does your engine enforce?</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fdfdfb, #14171a);
+  --ink: light-dark(#1b1f23, #dfe3e6);
+  --quiet: light-dark(#59626b, #9ba5ae);
+  --line: light-dark(#d3d7da, #343a40);
+  --shade: light-dark(#f0f2f1, #1e2327);
+  --leak: light-dark(#a3260f, #ff9b82);
+  --leak-shade: light-dark(#fbeae5, #33201c);
+  --link: light-dark(#0b5394, #8cc4f5);
+  --mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+header, main, footer { max-width: 1440px; margin: 0 auto; padding: 0 24px; }
+header { padding-top: 28px; display: grid; grid-template-columns: minmax(0, 46rem) auto; gap: 0 56px; justify-content: space-between; }
+h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 12px; grid-column: 1 / -1; }
+h1 small { font: 1rem var(--mono); color: var(--quiet); display: block; margin-bottom: 4px; }
+h2 { font-size: 1.15rem; margin: 32px 0 4px; }
+p { margin: 0 0 10px; max-width: 46rem; }
+code, pre { font: .9em/1.45 var(--mono); overflow-wrap: anywhere; white-space: pre-wrap; }
+pre { margin: 0 0 10px; padding: 8px 12px; background: var(--shade); }
+q { font-family: var(--mono); font-size: .9em; overflow-wrap: anywhere; }
+table { border-collapse: collapse; text-align: left; }
+caption { text-align: left; color: var(--quiet); padding-bottom: 4px; }
+th { font-weight: 600; }
+.example { margin: 0 0 16px; padding-left: 1.2rem; }
+.versions { align-self: start; font-size: .9rem; }
+.versions th, .versions td { padding: 4px 18px 4px 0; border-top: 1px solid var(--line); }
+.versions td { font-family: var(--mono); }
+
+form { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; padding: 14px 0; border-block: 2px solid var(--ink); }
+form[hidden] { display: none; }
+label { display: grid; gap: 3px; font-size: .85rem; color: var(--quiet); }
+input, select, button { font: inherit; font-size: 1rem; color: var(--ink); background: var(--paper); border: 1px solid var(--quiet); border-radius: 2px; padding: 7px 9px; min-height: 40px; }
+output { margin-left: auto; align-self: center; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.legend { margin: 12px 0; }
+.legend dl { display: grid; grid-template-columns: max-content minmax(0, 46rem); gap: 6px 20px; margin: 10px 0; }
+.legend dt { font-weight: 600; }
+.legend dd { margin: 0; }
+summary { cursor: pointer; }
+
+.matrix { width: 100%; table-layout: fixed; }
+.matrix > thead th { position: sticky; top: 0; z-index: 1; background: var(--paper); padding: 8px 10px; border-bottom: 2px solid var(--ink); overflow-wrap: anywhere; }
+.matrix small { font: .8rem var(--mono); color: var(--quiet); }
+.case > * { vertical-align: top; padding: 10px 10px 6px; border-top: 1px solid var(--line); }
+.case > th, .matrix > thead th:first-child { padding-left: 0; }
+.case a { color: inherit; text-decoration: none; }
+.case a:hover, .case a:focus { text-decoration: underline; }
+.case td { font-size: .86rem; border-left: 3px solid transparent; color: var(--quiet); overflow-wrap: anywhere; }
+.case td > span { display: block; }
+.case td b { font-size: .95rem; color: var(--ink); }
+.case td code { color: var(--ink); }
+.case td.refused { border-left: 3px double var(--quiet); }
+.case td.rejects_valid, .case td.error { border-left: 3px dotted var(--ink); }
+.case td.not_enforced { border-left: 3px solid var(--leak); background: var(--leak-shade); }
+.case td.not_enforced b, .case td.not_enforced > :nth-child(2) code { color: var(--leak); }
+.more > td { padding: 0 0 10px; }
+.more summary { color: var(--quiet); padding: 5px 0; }
+.more summary code { color: var(--ink); }
+.more summary span { white-space: nowrap; margin-left: 8px; }
+.more details[open] { border-left: 3px solid var(--ink); padding-left: 14px; margin-bottom: 14px; }
+.matrix > tbody { scroll-margin-top: 38px; }
+.facts { margin: 8px 0 14px; font-size: .9rem; }
+.facts div { display: grid; grid-template-columns: 10rem minmax(0, 56rem); gap: 12px; padding: 4px 0; }
+.facts dt { font-weight: 600; }
+.facts dd { margin: 0; }
+.probes { font-size: .86rem; }
+.probes th, .probes td { padding: 3px 18px 3px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.probes tbody th { font-weight: 400; max-width: 30rem; }
+.probes td { color: var(--quiet); }
+.probes td b { color: var(--leak); }
+footer { padding-top: 24px; padding-bottom: 48px; }
+footer h2 { margin-top: 16px; }
+
+@media (max-width: 1000px) { header { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  header, main, footer { padding-left: 16px; padding-right: 16px; }
+  header { padding-top: 18px; }
+  form { display: grid; grid-template-columns: 1fr 1fr; }
+  form > :first-child, output { grid-column: 1 / -1; margin: 0; }
+  input, select, button { width: 100%; min-width: 0; min-height: 44px; }
+  .legend dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .legend dd { margin-bottom: 8px; }
+  .matrix, .matrix > tbody, .matrix > tbody > tr, .more > td, .case > *, .probes, .probes tbody, .probes caption { display: block; }
+  .matrix > thead, .probes > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .matrix > tbody { border-top: 2px solid var(--line); padding-top: 10px; scroll-margin-top: 0; }
+  .matrix > tbody[hidden] { display: none; }
+  .case > * { border-top: 0; padding: 4px 0; }
+  .case > th { font-size: 1.05rem; }
+  .case > td { display: grid; grid-template-columns: 8.4rem minmax(0, 1fr); column-gap: 10px; padding: 5px 0 5px 8px; margin-bottom: 4px; }
+  .case > td::before { color: var(--ink); grid-row: 1 / span 9; }
+  .case > td > span { grid-column: 2; }
+  .more summary { padding: 10px 0; }
+  .facts div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .probes tr { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; border-top: 1px solid var(--line); padding: 7px 0; }
+  .probes tbody th, .probes td { border: 0; padding: 1px 0; max-width: none; }
+  .probes tbody th, .probes td:nth-child(2) { grid-column: 1 / -1; }
+  .probes td:nth-child(n+3)::before { display: block; color: var(--quiet); font-size: .78rem; }
+}
+{{COLUMN_CSS}}
+</style>
+</head>
+<body>
+<header>
+<h1><small>schema-liar</small> Which JSON Schema keywords does your engine enforce?</h1>
+<div>
+{{OPENING}}
+</div>
+{{VERSIONS}}
+</header>
+<main data-engine="">
+<form hidden role="search" aria-label="Filter the table">
+<label>Keyword <input type="search" name="q" list="keywords" placeholder="maxLength" autocomplete="off" spellcheck="false"></label>
+<datalist id="keywords">{{KEYWORDS}}</datalist>
+<label>Engine <select name="engine"><option value="">all engines</option>{{ENGINES}}</select></label>
+<label>Result <select name="result">
+<option value="">any result</option>
+<option value="not_enforced">not enforced</option>
+<option value="enforced">enforced</option>
+<option value="refused">refused</option>
+<option value="rejects_valid">rejects valid values</option>
+<option value="error">error</option>
+<option value="same">same without the keyword</option>
+<option value="pair_effect">changed by the pair</option>
+</select></label>
+<label>Schemas <select name="kind"><option value="">single and pairs</option><option value="single">single keywords</option><option value="pairs">pairs</option></select></label>
+<button type="reset">Clear</button>
+<output aria-live="polite"></output>
+</form>
+<details class="legend"><summary>What the labels mean. "Enforced" is no counterexample among the values tried, not a proof.</summary>
+<dl>
+<dt>enforced</dt><dd>Every valid value accepted, every invalid value rejected. The count says how many invalid values were tried.</dd>
+<dt>not enforced</dt><dd>At least one invalid value accepted. The value printed in the cell is one of them.</dd>
+<dt>rejects valid</dt><dd>No invalid value accepted, but at least one valid value the engine cannot write.</dd>
+<dt>refused</dt><dd>The engine declined the schema with an error the caller sees. lm-format-enforcer can raise it late: if the refused rule sits on a property, the schema builds and the error comes when the output reaches that property.</dd>
+<dt>error</dt><dd>The engine broke while checking a value.</dd>
+<dt>same without it</dt><dd>The engine treated every value the same before the keyword was added, so the result is not the keyword's doing.</dd>
+<dt>pair drops</dt><dd>The engine stopped a value when the keyword was alone and lets it through once the second keyword is there.</dd>
+</dl></details>
+{{SINGLE}}
+{{PAIRS}}
+</main>
+<footer>
+<h2>How to read this</h2>
+<p>Each value is judged by jsonschema {{GROUND_TRUTH}} and then offered to every engine in several JSON spellings: spacing, key order,
+escapes, number notation. An engine accepts a value when it accepts any spelling, because its constraint allows a model to write any of them.</p>
+<p>Two of the spellings are odd: a property name with its letters escaped, such as <code>"\u0061"</code> for <code>"a"</code>, and a name written twice.
+JSON parsers read the first as the plain name and usually keep the last of two copies. A model rarely writes either unprompted, so a cell says when a value gets through only that way.
+It matters most when someone else can influence the text the model writes.</p>
+<p>No model generated text here. The check is whether the engine's constraint would allow the value. For llama.cpp that is the grammar its own converter emits.</p>
+<p>The schemas and values were chosen to probe each rule, so counting cells does not rank engines. Whatever the table says, validate the parsed output against your schema.</p>
+<p>Built by <code>site/build.py</code> from <code>results/matrix.json</code>, which <code>python harness/matrix.py</code> writes.</p>
+</footer>
+<script>
+const main = document.querySelector("main");
+const form = document.querySelector("form");
+const cases = [...document.querySelectorAll(".matrix > tbody")].map(body => ({
+  body, name: body.dataset.name, kind: body.closest("section").dataset.kind,
+  results: [...body.querySelectorAll(".case > td")].map(cell => cell.classList),
+}));
+
+function applyFilters() {
+  const { q, engine, result, kind } = Object.fromEntries(new FormData(form));
+  const words = q.toLowerCase().split(/[\s+,]+/).filter(Boolean);
+  let shown = 0;
+  for (const item of cases) {
+    const visible = engine ? [item.results[engine]] : item.results;
+    const match = (!kind || kind === item.kind) && words.every(word => item.name.includes(word))
+      && (!result || visible.some(labels => labels.contains(result)));
+    item.body.hidden = !match;
+    shown += match;
+  }
+  main.dataset.engine = engine;
+  for (const section of main.querySelectorAll("section")) {
+    section.hidden = !section.querySelector(".matrix > tbody:not([hidden])");
+  }
+  form.querySelector("output").value = shown === 0 ? "No schema in the matrix matches these filters"
+    : shown === 1 ? "1 schema shown" : `${shown} schemas shown`;
+}
+
+function rememberFilters() {
+  const query = new URLSearchParams([...new FormData(form)].filter(([, value]) => value));
+  if (query.has("engine")) query.set("engine", form.elements.engine.selectedOptions[0].text);
+  history.replaceState(null, "", `${location.pathname}${query.size ? `?${query}` : ""}`);
+}
+
+function openLinkedCase() {
+  const body = location.hash && document.getElementById(location.hash.slice(1));
+  const details = body && body.querySelector(".more details");
+  if (!details) return;
+  if (body.hidden) { form.reset(); applyFilters(); }
+  details.open = true;
+  body.scrollIntoView();
+}
+
+for (const [name, value] of new URLSearchParams(location.search)) {
+  if (name === "q") form.elements.q.value = value;
+  const select = ["engine", "result", "kind"].includes(name) && form.elements[name];
+  const option = select && [...select.options].find(option => option.text === value || option.value === value);
+  if (option) option.selected = true;
+}
+form.hidden = false;
+form.addEventListener("input", () => { applyFilters(); rememberFilters(); });
+form.addEventListener("submit", event => event.preventDefault());
+form.addEventListener("reset", () => setTimeout(() => { applyFilters(); rememberFilters(); }));
+addEventListener("hashchange", openLinkedCase);
+applyFilters();
+openLinkedCase();
+</script>
+</body>
+</html>

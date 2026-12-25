@@ -2,7 +2,7 @@
 
     python harness/corpus_count.py
 
-Streams the JSONSchemaBench repository (about 29 MB) at a pinned commit and counts in memory;
+Streams the JSONSchemaBench repository (about 27 MB) at a pinned commit and counts in memory;
 nothing is written to disk. Exact duplicate schemas are counted once.
 """
 import collections

@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "properties": {
+    "room": {
+      "type": "string",
+      "enum": [
+        "kitchen",
+        "office"
+      ]
+    },
+    "celsius": {
+      "type": "number",
+      "minimum": 10,
+      "maximum": 30
+    },
+    "mode": {
+      "const": "heat"
+    },
+    "hold": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "room",
+    "celsius"
+  ],
+  "additionalProperties": false
+}
