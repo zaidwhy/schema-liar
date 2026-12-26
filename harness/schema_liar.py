@@ -8,6 +8,7 @@ Engines under test (none needs a GPU or a model):
   - outlines-core : the schema->regex core used by Outlines and downstream serving stacks.
   - lm-format-enforcer : a character-level JSON-schema parser used by many local serving setups.
   - llguidance : a byte-level grammar engine; it refuses keywords it does not implement.
+  - llama.cpp : the grammar its converter emits, as recorded in results/llama_cpp_grammars.json.
   - xgrammar : only if installed (it pulls in torch).
 """
 
@@ -18,8 +19,11 @@ import re
 
 import combinations
 import jsonschema
+from engines import LlamaCpp, Refused
 from lmformatenforcer import JsonSchemaParser
 from outlines_core.json_schema import build_regex_from_schema
+
+LLAMA_CPP = LlamaCpp()
 
 # label, schema, a value the schema FORBIDS (verified against jsonschema at runtime).
 # `format` cases need the format-checker enabled in jsonschema to count as forbidden; schema_forbids
@@ -132,6 +136,15 @@ def llguidance_accepts(schema: dict, value) -> bool | None:
         return None
 
 
+def llama_cpp_accepts(schema: dict, value) -> bool | None:
+    """True = the recorded grammar matches the forbidden value (fail-open); False = it does not; None = refused."""
+    try:
+        accepts = LLAMA_CPP.build(schema)
+    except Refused:
+        return None
+    return any(accepts(json.dumps(value, separators=separators)) for separators in ((",", ":"), (", ", ": ")))
+
+
 def xgrammar_accepts(schema: dict, value) -> bool | None:
     """True = grammar accepts forbidden value's JSON string (fail-open); False = rejects;
     None = engine refused the schema OR xgrammar is not installed.
@@ -177,7 +190,7 @@ def mark(x) -> str:
 
 def main():
     engines = [("outlines-core", outlines_accepts), ("lm-format-enforcer", lmfe_accepts),
-               ("llguidance", llguidance_accepts)]
+               ("llguidance", llguidance_accepts), ("llama.cpp", llama_cpp_accepts)]
     if xgrammar_available():
         engines.append(("xgrammar", xgrammar_accepts))
 

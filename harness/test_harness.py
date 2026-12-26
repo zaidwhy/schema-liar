@@ -1,5 +1,6 @@
 """The harness has to name the right dropped half, so it is tested on engines with planted faults."""
 import dataclasses
+from pathlib import Path
 
 import jsonschema
 import pytest
@@ -8,6 +9,7 @@ import combinations as c
 import schema_liar
 
 PAIR = c.PAIRS[0]
+README = Path(__file__).parent.parent / "README.md"
 
 
 def engine_ignoring(*ignored):
@@ -78,3 +80,20 @@ ALLOWED = {
 def test_llguidance_accepts_an_allowed_value_or_refuses_the_schema(label, schema, _forbidden):
     assert not schema_liar.schema_forbids(schema, ALLOWED[label])
     assert schema_liar.llguidance_accepts(schema, ALLOWED[label]) in (True, None)
+
+
+@pytest.mark.parametrize("label, schema, _forbidden", schema_liar.CASES, ids=[case[0] for case in schema_liar.CASES])
+def test_llama_cpp_accepts_an_allowed_value(label, schema, _forbidden):
+    assert schema_liar.llama_cpp_accepts(schema, ALLOWED[label]) is True
+
+
+@pytest.mark.parametrize("column, accepts, published", [
+    ("outlines-core", schema_liar.outlines_accepts, 11), ("lm-format-enforcer", schema_liar.lmfe_accepts, 15),
+    ("llguidance", schema_liar.llguidance_accepts, 0), ("llama.cpp", schema_liar.llama_cpp_accepts, 7)])
+def test_the_totals_in_the_readme_are_what_the_engines_do(column, accepts, published):
+    lines = README.read_text(encoding="utf-8").splitlines()
+    head = next(line for line in lines if line.startswith("| constraint class |"))
+    total = next(line for line in lines if line.startswith("| **fail-open total (of 26)**"))
+    shown = dict(zip(head.split(" | "), total.replace("**", "").split(" | ")))
+    assert int(shown[column]) == published
+    assert sum(accepts(schema, value) is True for _, schema, value in schema_liar.CASES) == published

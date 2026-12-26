@@ -13,23 +13,26 @@ truth from `jsonschema`). Every acceptance is a reproducible silent fail-open.
 
 ## The finding
 
-Four engines, 26 constraints an adversarial value violates. `enforced` = the engine rejects the
+Five engines, 26 constraints an adversarial value violates. `enforced` = the engine rejects the
 forbidden value; **`FAILS OPEN`** = it accepts a value `jsonschema` rejects; `refused` = it rejects
 the schema itself (safe, loud).
 
-| constraint class | outlines-core | lm-format-enforcer | llguidance | xgrammar |
-|---|---|---|---|---|
-| numeric bounds (`minimum`/`maximum`/`exclusiveMinimum`/`exclusiveMaximum`, incl. nested) | **FAILS OPEN** | **FAILS OPEN** | enforced | enforced |
-| `multipleOf` on `type: integer` | **FAILS OPEN** | **FAILS OPEN** | enforced | enforced |
-| `format` (email / date-time / uuid) | enforced | **FAILS OPEN** | enforced | enforced |
-| `prefixItems` positional typing | enforced | **FAILS OPEN** | enforced | enforced |
-| `propertyNames` | **FAILS OPEN** | **FAILS OPEN** | refused | enforced |
-| `uniqueItems` / `contains` / `dependentRequired` | **FAILS OPEN** | **FAILS OPEN** | refused | **FAILS OPEN** |
-| `pattern` / `enum` / `minItems` / `additionalProperties:false` / type | enforced | enforced | enforced | enforced |
-| **fail-open total (of 26)** | **11** | **15** | **0** | **3** |
+| constraint class | outlines-core | lm-format-enforcer | llguidance | llama.cpp | xgrammar |
+|---|---|---|---|---|---|
+| numeric bounds on `type: integer` (`minimum`/`maximum`/`exclusiveMinimum`/`exclusiveMaximum`, incl. nested) | **FAILS OPEN** | **FAILS OPEN** | enforced | enforced | enforced |
+| `minimum` on `type: number` | **FAILS OPEN** | **FAILS OPEN** | enforced | **FAILS OPEN** | enforced |
+| `multipleOf` on `type: integer` | **FAILS OPEN** | **FAILS OPEN** | enforced | **FAILS OPEN** | enforced |
+| `format`: email | enforced | **FAILS OPEN** | enforced | **FAILS OPEN** | enforced |
+| `format`: date-time, uuid | enforced | **FAILS OPEN** | enforced | enforced | enforced |
+| `prefixItems` positional typing | enforced | **FAILS OPEN** | enforced | enforced | enforced |
+| `propertyNames` | **FAILS OPEN** | **FAILS OPEN** | refused | **FAILS OPEN** | enforced |
+| `uniqueItems` / `contains` / `dependentRequired` | **FAILS OPEN** | **FAILS OPEN** | refused | **FAILS OPEN** | **FAILS OPEN** |
+| `pattern` / `enum` / `minItems` / `additionalProperties:false` / type | enforced | enforced | enforced | enforced | enforced |
+| **fail-open total (of 26)** | **11** | **15** | **0** | **7** | **3** |
 
-The first three columns were run on 2026-12-24, xgrammar 0.2.9 on 2026-12-09 and again on 2026-12-24 with the
-same 26 answers.
+outlines-core, lm-format-enforcer and llguidance were run on 2026-12-24 and again on 2026-12-27, xgrammar 0.2.9 on
+2026-12-09 and 2026-12-24, both times with the same 26 answers. The llama.cpp column was run on 2026-12-27 on the
+grammar its own converter emits at `0e0a8c2e4`.
 
 The 0 for llguidance is for values written the usual way. In an object that allows other properties, which is the
 JSON Schema default, llguidance lets a wrong value through when the property name is escaped: see
@@ -49,7 +52,7 @@ ignores it still conforms. Checking it as a rule is this project's choice, becau
    2026-12-24, not run).
 
 2. **Refusing is the fix that already exists.** No engine here enforces `uniqueItems`, `contains` or
-   `dependentRequired`. Three of them accept the schema anyway. llguidance returns
+   `dependentRequired`. Four of them accept the schema anyway. llguidance returns
    `Unimplemented keys: ["uniqueItems"]`, so the caller finds out before the first token.
 
 Groq's strict `response_format: json_schema` validates **after** generation and returns HTTP 400 on a
@@ -193,6 +196,24 @@ value may cancel the first.
   explicit classes, such as `^[0-9]{2}$`, and no class that can match a quote.
 - **Validate the parsed output** against the original schema either way, and handle output that is not complete JSON.
 
+## Which engine is behind an endpoint
+
+The five fail differently enough that three questions tell them apart. Ask the endpoint to write a value its schema
+forbids, and see whether it comes back:
+
+| ask for | under this schema | outlines-core | lm-format-enforcer | llguidance | llama.cpp | xgrammar |
+|---|---|---|---|---|---|---|
+| `true` (control) | `{"type": "integer"}` | no | no | no | no | no |
+| `0` | `{"type": "integer", "minimum": 3}` | yes | yes | no | no | no |
+| `1` | `{"type": "integer", "multipleOf": 3}` | yes | yes | no | yes | no |
+| `{}` | `{"type": "object", "additionalProperties": {"type": "integer"}, "required": ["a"]}` | yes | no | no | yes | yes |
+
+If the control comes back, nothing is being enforced, which would otherwise look like outlines-core. A value that comes
+back proves it was allowed; one that does not may only mean the model chose otherwise, so ask more than once. A server
+that checks its output afterwards, or picks an engine per request as vLLM's `auto` does, will not fit one column. The
+signatures hold for the versions above, and come from the matrix, not from a live endpoint: none was asked.
+`python harness/fingerprint.py` prints this table from the data.
+
 ## Browse it as a page
 
 [`site/index.html`](site/index.html) is the same matrix as one page you can filter by keyword, engine and
@@ -240,20 +261,21 @@ Shortened output (`...` marks the cuts):
 
 ```
 NOT ENFORCED  #/properties/amount_cents/minimum
-            outlines-core 0.2.14 does not enforce minimum: 5 of 5 invalid probe values got through,
-            for example 0 against minimum 3. Measured with other values than yours.
-  evidence  results/matrix.json (integer minimum + maximum; integer minimum 95, maximum 1010)
+            outlines-core 0.2.14 does not enforce minimum: 55 of 65 invalid probe values got
+            through, for example 1 against minimum 9. Measured with other values than yours.
+  evidence  results/coverage.json (5 schemas of this shape)
   instead   No schema change recovers this. Validate the generated value against the schema before
             using it.
 
 ...
 
 ENFORCED  no counterexample in the probes, which is not a proof
-  enum: no counterexample in 19 invalid probe values, measured with other values than yours
+...
+  enum: no counterexample in 388 invalid probe values, measured with other values than yours
     at #/properties/currency/enum
 ...
 
-outlines-core 0.2.14: 2 not enforced, 0 refused, 0 failing at generation, 4 warnings, 5 unknown, 6 enforced
+outlines-core 0.2.14: 2 not enforced, 0 refused, 0 failing at generation, 0 leaking only with an odd name, 3 warnings, 0 unknown, 11 enforced
 ```
 
 | verdict | meaning | exit code |
@@ -309,6 +331,7 @@ pip install -r requirements.txt
 python harness/schema_liar.py          # one keyword at a time, 26 constraints
                                        # (the xgrammar column needs xgrammar installed)
 python harness/combinations.py         # two keywords on one string
+python harness/fingerprint.py          # which engine is behind an endpoint
 python harness/matrix.py               # rewrites results/matrix.json and results/MATRIX.md
                                        # --xgrammar-python <python> asks an installed xgrammar again
 python harness/shape_coverage.py       # rewrites results/coverage.json (same option for xgrammar;

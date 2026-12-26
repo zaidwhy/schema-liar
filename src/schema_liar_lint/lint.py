@@ -660,10 +660,11 @@ class _Linter:
         if not blamed:
             self._report(pointer, list(rules), "refused", f"refuses a schema with {' and '.join(rules)} on one value",
                          self._pair_advice(list(rules)), verdict)
-        rest = [k for k in ("type", *rules) if k in node and k not in blamed]
-        if blamed and rest:
+        named = blamed or list(rules)
+        rest = [k for k in ("type", *rules) if k in node and k not in named]
+        if rest:
             self._unknown(pointer, rest, f"{', '.join(rest)}: nothing to measure, because the engine refuses the schema "
-                          f"for its {' and '.join(blamed)}")
+                          f"for its {' and '.join(named)}")
 
     def _not_measured(self, pointer: str, node: dict, keywords: list[str]) -> None:
         """No verdict for this combination of rules. Say which of them are unmeasured even alone."""

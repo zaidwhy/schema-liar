@@ -41,6 +41,7 @@ import jsonschema
 import engines
 from cases import PAIR_CASES, SINGLE_CASES, Case
 from engines import Refused
+from schema_liar import CASES as SINGLE_VALUE_CASES
 
 RESULTS = Path(__file__).parent.parent / "results"
 ACCEPT, REJECT = "accept", "reject"
@@ -351,7 +352,7 @@ def main() -> None:
     logging.disable(logging.CRITICAL)       # lm-format-enforcer logs a traceback for every error cell
     requests = all_requests(SINGLE_CASES + PAIR_CASES)
     if engines.llama_converter.CONVERTER.exists():
-        engines.refresh_llama_grammars([schema for schema, _ in requests])
+        engines.refresh_llama_grammars([schema for schema, _ in requests] + [schema for _, schema, _ in SINGLE_VALUE_CASES])
     if xgrammar_python:
         engines.refresh_xgrammar_outcomes(xgrammar_python, requests)
     characters = "".join(sorted({char for _, texts in requests for text in texts for char in text}))

@@ -143,7 +143,7 @@ class LiveXGrammar:
 
 def installed():
     yield engines.OutlinesCore()
-    yield engines.LMFormatEnforcer(string.printable)
+    yield engines.LMFormatEnforcer(string.printable + CLEF)
     yield engines.LLGuidance()
     if engines.llama_converter.CONVERTER.exists():
         yield LiveLlama()

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "schema-liar"
-version = "0.3.0"
+version = "0.3.1"
 description = "Lint a JSON Schema for constraints a structured-output engine was measured not to enforce"
 readme = "README.md"
 requires-python = ">=3.10"

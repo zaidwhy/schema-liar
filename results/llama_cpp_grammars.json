@@ -646,6 +646,51 @@
   },
   "{\"type\": \"object\", \"additionalProperties\": {\"type\": \"integer\"}, \"propertyNames\": {\"pattern\": \"^[a-z]$\"}, \"dependentRequired\": {\"a\": [\"b\"]}}": {
    "grammar": "additional-kv ::= string \":\" space integer\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | [\\\\] ([\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4})\ninteger ::= (\"-\"? integral-part)\nintegral-part ::= [0] | [1-9] [0-9]{0,15}\nroot ::= \"{\" space  (additional-kv ( \",\" space additional-kv )* )? space \"}\"\nspace ::= | \" \" | \"\\n\"{1,2} [ \\t]{0,20}\nstring ::= \"\\\"\" char* \"\\\"\"\n\n"
+  },
+  "{\"type\": \"integer\", \"minimum\": 5}": {
+   "grammar": "root ::= ([1-4] [0-9]{1,15} | [5-9] [0-9]{0,15})\nspace ::= | \" \" | \"\\n\"{1,2} [ \\t]{0,20}\n\n"
+  },
+  "{\"type\": \"integer\", \"maximum\": 10}": {
+   "grammar": "root ::= (\"-\" [1-9] [0-9]{0,15} | [0-9] | \"10\")\nspace ::= | \" \" | \"\\n\"{1,2} [ \\t]{0,20}\n\n"
+  },
+  "{\"type\": \"number\", \"minimum\": 0}": {
+   "grammar": "decimal-part ::= [0-9]{1,16}\nintegral-part ::= [0] | [1-9] [0-9]{0,15}\nroot ::= (\"-\"? integral-part) (\".\" decimal-part)? ([eE] [-+]? integral-part)?\nspace ::= | \" \" | \"\\n\"{1,2} [ \\t]{0,20}\n\n"
+  },
+  "{\"type\": \"integer\", \"exclusiveMaximum\": 5}": {
+   "grammar": "root ::= (\"-\" [1-9] [0-9]{0,15} | [0-4])\nspace ::= | \" \" | \"\\n\"{1,2} [ \\t]{0,20}\n\n"
+  },
+  "{\"const\": \"LOCKED\"}": {
+   "grammar": "root ::= \"\\\"LOCKED\\\"\"\nspace ::= | \" \" | \"\\n\"{1,2} [ \\t]{0,20}\n\n"
+  },
+  "{\"type\": \"object\", \"properties\": {\"n\": {\"type\": \"integer\"}}, \"required\": [\"n\"], \"additionalProperties\": false}": {
+   "grammar": "integer ::= (\"-\"? integral-part)\nintegral-part ::= [0] | [1-9] [0-9]{0,15}\nn-kv ::= \"\\\"n\\\"\" space \":\" space integer\nroot ::= \"{\" space n-kv space \"}\"\nspace ::= | \" \" | \"\\n\"{1,2} [ \\t]{0,20}\n\n"
+  },
+  "{\"type\": \"string\", \"pattern\": \"^[A-Z]{3}$\"}": {
+   "grammar": "root ::= \"\\\"\" (root-1{3,3}) \"\\\"\"\nroot-1 ::= [A-Z]\nspace ::= | \" \" | \"\\n\"{1,2} [ \\t]{0,20}\n\n"
+  },
+  "{\"type\": \"string\", \"maxLength\": 3}": {
+   "grammar": "char ::= [^\"\\\\\\x7F\\x00-\\x1F] | [\\\\] ([\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4})\nroot ::= \"\\\"\" char{0,3} \"\\\"\"\nspace ::= | \" \" | \"\\n\"{1,2} [ \\t]{0,20}\n\n"
+  },
+  "{\"enum\": [\"Yes\", \"No\"]}": {
+   "grammar": "root ::= (\"\\\"Yes\\\"\" | \"\\\"No\\\"\")\nspace ::= | \" \" | \"\\n\"{1,2} [ \\t]{0,20}\n\n"
+  },
+  "{\"type\": \"array\", \"items\": {\"type\": \"integer\"}, \"maxItems\": 1}": {
+   "grammar": "integer ::= (\"-\"? integral-part)\nintegral-part ::= [0] | [1-9] [0-9]{0,15}\nroot ::= \"[\" space integer? space \"]\"\nspace ::= | \" \" | \"\\n\"{1,2} [ \\t]{0,20}\n\n"
+  },
+  "{\"type\": \"array\", \"items\": {\"type\": \"integer\"}, \"contains\": {\"const\": 9}}": {
+   "grammar": "integer ::= (\"-\"? integral-part)\nintegral-part ::= [0] | [1-9] [0-9]{0,15}\nroot ::= \"[\" space (integer (\",\" space integer)*)? space \"]\"\nspace ::= | \" \" | \"\\n\"{1,2} [ \\t]{0,20}\n\n"
+  },
+  "{\"type\": \"object\", \"properties\": {\"n\": {\"type\": \"integer\", \"minimum\": 5}}, \"required\": [\"n\"], \"additionalProperties\": false}": {
+   "grammar": "n ::= ([1-4] [0-9]{1,15} | [5-9] [0-9]{0,15})\nn-kv ::= \"\\\"n\\\"\" space \":\" space n\nroot ::= \"{\" space n-kv space \"}\"\nspace ::= | \" \" | \"\\n\"{1,2} [ \\t]{0,20}\n\n"
+  },
+  "{\"type\": \"object\", \"properties\": {\"a\": {\"type\": \"string\"}}, \"additionalProperties\": false}": {
+   "grammar": "a-kv ::= \"\\\"a\\\"\" space \":\" space string\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | [\\\\] ([\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4})\nroot ::= \"{\" space  (a-kv )? space \"}\"\nspace ::= | \" \" | \"\\n\"{1,2} [ \\t]{0,20}\nstring ::= \"\\\"\" char* \"\\\"\"\n\n"
+  },
+  "{\"type\": \"object\", \"properties\": {\"a\": {\"type\": \"string\"}, \"b\": {\"type\": \"string\"}}, \"dependentRequired\": {\"a\": [\"b\"]}}": {
+   "grammar": "a-kv ::= \"\\\"a\\\"\" space \":\" space string\na-rest ::= ( \",\" space b-kv )?\nb-kv ::= \"\\\"b\\\"\" space \":\" space string\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | [\\\\] ([\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4})\nroot ::= \"{\" space  (a-kv a-rest | b-kv )? space \"}\"\nspace ::= | \" \" | \"\\n\"{1,2} [ \\t]{0,20}\nstring ::= \"\\\"\" char* \"\\\"\"\n\n"
+  },
+  "{\"type\": \"object\", \"propertyNames\": {\"pattern\": \"^[a-z]+$\"}, \"additionalProperties\": {\"type\": \"string\"}}": {
+   "grammar": "additional-kv ::= string \":\" space string\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | [\\\\] ([\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4})\nroot ::= \"{\" space  (additional-kv ( \",\" space additional-kv )* )? space \"}\"\nspace ::= | \" \" | \"\\n\"{1,2} [ \\t]{0,20}\nstring ::= \"\\\"\" char* \"\\\"\"\n\n"
   }
  }
 }

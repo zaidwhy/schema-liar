@@ -69,7 +69,7 @@ def test_json_output_is_one_document_with_the_same_findings(tmp_path, capsys):
     doc = json.loads(capsys.readouterr().out)
     assert (doc["engine"], doc["engine_version"]) == (OUTLINES, "0.2.14")
     assert [(f["pointer"], f["verdict"]) for f in doc["findings"]] == [("/minimum", "not_enforced")]
-    assert [(e["pointer"], e["probes"], e["same_value"]) for e in doc["enforced"]] == [("/type", 5, True)]
+    assert [(e["pointer"], e["probes"], e["same_value"]) for e in doc["enforced"]] == [("/type", 45, False)]
 
 
 def test_a_verdict_that_depends_on_the_value_is_not_generalised():
@@ -118,7 +118,7 @@ def test_enforcement_the_engine_has_without_the_keyword_is_marked(capsys, tmp_pa
 
 def test_limits_of_a_measurement_are_shown(capsys, tmp_path):
     _, out, _ = run(capsys, tmp_path, {"type": "array", "maxItems": 4})
-    assert "maxItems: no counterexample in 4 invalid probe values; checked on the engine's regex" in out
+    assert "maxItems: no counterexample in 9 invalid probe values; checked on the engine's regex" in out
     _, out, _ = run(capsys, tmp_path, {"type": "string", "pattern": "[a-z][0-9]"}, engine=LLAMA)
     assert "the engine logs a warning about it" in out
 
@@ -306,16 +306,17 @@ def test_warns_when_the_installed_engine_is_not_the_measured_one(capsys, tmp_pat
 @pytest.mark.parametrize("engine", load_support()["engines"])
 @pytest.mark.parametrize("path", sorted((ROOT / "examples").glob("*.json")), ids=lambda p: p.stem)
 def test_every_constraint_of_the_examples_gets_exactly_one_answer(path, engine):
-    """Each `type`, `properties`, ... is enforced, failing or unknown, and never two of those."""
+    """Each `type`, `properties`, ... is enforced, held unless a name is odd, failing or unknown, and never two of those."""
     result = lint(parse_schema(path.read_bytes()), engine)
     failing = {f.pointer for f in result.findings if f.verdict in ("not_enforced", "error")}
     unknown = {p for f in result.findings if f.verdict == "unknown"
                for p in (f.pointer, *(f"{f.pointer}/{k}" for k in f.keywords))}
-    holding = {e.pointer for e in result.enforced}
-    assert not holding & (failing | unknown)
+    holding, usual = {e.pointer for e in result.enforced}, {e.pointer for e in result.unless_odd_name}
+    assert not holding & usual
+    assert not (holding | usual) & (failing | unknown)
     refused = {f"{f.pointer}/{k}" for f in result.findings if f.verdict == "refused" for k in f.keywords}
     types = {f"{pointer}/type" for pointer in type_places(json.loads(path.read_text(encoding="utf-8")))}
-    assert types <= holding | failing | unknown | refused
+    assert types <= holding | usual | failing | unknown | refused
 
 
 def type_places(node, pointer=""):
@@ -488,3 +489,13 @@ def test_three_rules_are_not_enforced_on_the_word_of_two_pairs():
     """Each pair of these holds on llguidance, the three together were never measured."""
     schema = {"type": "integer", "minimum": 3, "maximum": 12, "enum": [3, 6]}
     assert at("unknown", schema, "llguidance") and not held(schema, "llguidance")
+
+
+def test_the_sample_output_in_the_readme_is_what_the_command_prints(capsys):
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    sample = readme.split("Shortened output (`...` marks the cuts):\n\n```\n")[1].split("```")[0]
+    cli.main(["lint", str(ROOT / "examples" / "create_refund.json"), "--engine", OUTLINES])
+    printed = capsys.readouterr().out
+    pieces = [piece.strip("\n") for piece in sample.split("...\n")]
+    assert len(pieces) == 4
+    assert all(piece in printed for piece in pieces)

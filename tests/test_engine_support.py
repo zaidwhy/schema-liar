@@ -11,7 +11,7 @@ import build_support
 import engines
 import jsonschema
 import pytest
-from matrix import accepted, measure
+from matrix import accepted, measure, renderings
 
 from schema_liar_lint.lint import COVERED, Shapes, lint, load_support
 
@@ -44,7 +44,12 @@ def mismatches(adapter, entry):
         if outcome(None) != "refused":
             wrong.append("does not refuse")
     for keyword, found in cell.get("keywords", {}).items():
-        if found.get("leaked") and (valid(schema, found["example"]) or not accepted(outcome(found["example"]))):
+        if "written" in found:
+            accepts = adapter.build(schema)
+            if (json.loads(found["written"]) != found["example"] or valid(schema, found["example"])
+                    or not accepts(found["written"]) or any(map(accepts, renderings(found["example"])))):
+                wrong.append(f"{keyword}: {found['written']} is not what gets through, or not only so written")
+        elif found.get("leaked") and (valid(schema, found["example"]) or not accepted(outcome(found["example"]))):
             wrong.append(f"{keyword}: {found['example']!r} does not get through")
     if "lost" in cell and (not valid(schema, cell["lost"]["example"]) or outcome(cell["lost"]["example"]) != "reject"):
         wrong.append(f"can write {cell['lost']['example']!r}")
@@ -80,6 +85,14 @@ def test_a_false_claim_is_caught():
         "maxLength: 'abcdef' does not get through", "can write 'abc'"]
 
 
+def test_a_false_claim_about_an_odd_name_is_caught():
+    entry = copy.deepcopy(next(e for e in ENTRIES if "written" in e["engines"]["llguidance"].get("keywords", {}).get("properties", {})))
+    assert mismatches(engines.LLGuidance(), entry) == []
+    found = entry["engines"]["llguidance"]["keywords"]["properties"]
+    found["written"] = json.dumps(found["example"])
+    assert len(mismatches(engines.LLGuidance(), entry)) == 1
+
+
 def test_leak_counts_match_the_published_table():
     """MATRIX.md is written by other code, so it is an independent reading of the same run."""
     text = (ROOT / "results" / "MATRIX.md").read_text(encoding="utf-8")
@@ -95,7 +108,9 @@ def test_leak_counts_match_the_published_table():
             if match := re.match(r"\*\*not enforced\*\* (\d+)/(\d+)", cell):
                 published[name, engine] = (int(match[1]), int(match[2]))
     # These leaks belong to a keyword nested inside the one the row is named after.
-    nested = {(name, engine) for name in ("anyOf across types", "minimum on a nested property")
+    nested = {(name, engine) for name in ("anyOf across types", "minimum on a nested property",
+                                          "minimum on a property, object left open",
+                                          "object properties, additionalProperties a schema")
               for engine in ("outlines-core", "lm-format-enforcer")}
     merged = {key for key in published if key[0].startswith("string minLength")}
     assert set(published) - set(ours) == nested | merged
