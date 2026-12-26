@@ -274,7 +274,7 @@ The highest problem decides: 1 beats 3, 3 beats 0. Exit code 2 means the input c
 A verdict carries over to a schema that was not measured only within one *shape*: the type, the whole set of rules on
 that value, and for each rule the part of its argument that can matter, such as the sign and number of digits of a
 bound, whether a zero sits between them, and whether it is written `2` or `2.0`. `harness/shape_coverage.py` measured
-%SCHEMAS% schemas on every engine for this. `ENFORCED` needs at least four different measured schemas of the shape, all of
+6,364 schemas on every engine for this. `ENFORCED` needs at least four different measured schemas of the shape, all of
 which held (two that differ only in an annotation or a `$ref` count as one); `NOT ENFORCED` needs all of them to have failed.
 If they disagree, or the shape was not measured, the answer is `UNKNOWN`. A schema that was itself measured speaks for itself.
 
@@ -311,7 +311,7 @@ python harness/schema_liar.py          # one keyword at a time, 26 constraints
 python harness/combinations.py         # two keywords on one string
 python harness/matrix.py               # rewrites results/matrix.json and results/MATRIX.md
                                        # --xgrammar-python <python> asks an installed xgrammar again
-python harness/shape_coverage.py       # rewrites results/coverage.json (%MIN% minutes; same option for xgrammar;
+python harness/shape_coverage.py       # rewrites results/coverage.json (same option for xgrammar;
                                        # after an interruption the same command goes on where it stopped)
 python harness/build_support.py        # rewrites the linter's data from the two files above
 pip install .
