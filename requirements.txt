@@ -4,7 +4,7 @@ rfc3339-validator==0.1.4          # enables jsonschema date-time format assertio
 outlines-core==0.2.14
 lm-format-enforcer==0.11.3
 llguidance==1.11.0                # byte-level matcher (no model); for harness/combinations.py
-pytest==9.0.2
+pytest==9.0.3
 numpy==2.5.4                      # lm-format-enforcer optional analyzer
 
 # Optional third engine. Pulls torch (large); the harness skips it gracefully if absent.
